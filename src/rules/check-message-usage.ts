@@ -1,9 +1,6 @@
 import type { Rule } from "eslint";
 import { MessageUsageAnalyzer } from "../analyzers/message-usage-analyzer.js";
 
-// Cache analyzer instance and results per project
-const analyzerCache = new Map<string, { analyzer: MessageUsageAnalyzer; violations: any[] }>();
-
 const rule: Rule.RuleModule = {
   meta: {
     type: "problem",
@@ -31,24 +28,19 @@ const rule: Rule.RuleModule = {
     const options = context.options[0] || {};
     const tsConfigPath = options.tsConfigPath || "tsconfig.json";
     const filePath = context.filename;
-
-    // Use a simple cache key (in a real implementation, you might use the project root)
-    const cacheKey = "global";
+    const sourceCode = context.sourceCode;
 
     try {
-      // Reuse analyzer from cache or create new one
-      let violations: any[];
+      // Always re-analyze for instant feedback during development
+      // (The analysis is fast enough that caching isn't necessary)
 
-      if (analyzerCache.has(cacheKey)) {
-        violations = analyzerCache.get(cacheKey)!.violations;
-      } else {
-        // Create new analyzer
-        const analyzer = new MessageUsageAnalyzer(tsConfigPath);
-        violations = analyzer.analyze();
+      // Pass the current file's in-memory content to the analyzer
+      // This ensures we analyze the actual edited code, not stale disk versions
+      const overrides = new Map<string, string>();
+      overrides.set(filePath, sourceCode.getText());
 
-        // Cache it
-        analyzerCache.set(cacheKey, { analyzer, violations });
-      }
+      const analyzer = new MessageUsageAnalyzer(tsConfigPath, overrides);
+      const violations = analyzer.analyze();
 
       // Report violations for this file
       const fileViolations = violations.filter(

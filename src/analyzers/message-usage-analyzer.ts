@@ -30,8 +30,13 @@ export class MessageUsageAnalyzer {
   private messageExports: Map<string, MessageExport> = new Map();
   private sourceFileCache: Map<string, ts.SourceFile> = new Map();
   private violations: UsageViolation[] = [];
+  private fileContentOverrides: Map<string, string>;
 
-  constructor(configFile: string = "tsconfig.json") {
+  constructor(
+    configFile: string = "tsconfig.json",
+    fileContentOverrides: Map<string, string> = new Map()
+  ) {
+    this.fileContentOverrides = fileContentOverrides;
     const configPath = ts.findConfigFile(
       process.cwd() as string,
       ts.sys.fileExists,
@@ -49,10 +54,43 @@ export class MessageUsageAnalyzer {
       path.dirname(configPath)
     );
 
+    // Create a custom CompilerHost that doesn't cache files
+    // This ensures we always read fresh file contents from disk or from overrides
+    const host: ts.CompilerHost = {
+      getSourceFile: (fileName, languageVersion) => {
+        // Check if we have an override for this file (from ESLint's in-memory buffer)
+        let sourceText = this.fileContentOverrides.get(fileName);
+
+        if (!sourceText) {
+          sourceText = ts.sys.readFile(fileName);
+        }
+
+        if (sourceText === undefined) {
+          return undefined;
+        }
+        return ts.createSourceFile(
+          fileName,
+          sourceText,
+          languageVersion,
+          true
+        );
+      },
+      getDefaultLibFileName: () => ts.getDefaultLibFilePath(config.options),
+      writeFile: () => {},
+      getCurrentDirectory: () => process.cwd() as string,
+      getDirectories: (path: string) => ts.sys.getDirectories(path),
+      fileExists: (fileName: string) => ts.sys.fileExists(fileName),
+      readFile: (fileName: string) => ts.sys.readFile(fileName),
+      getCanonicalFileName: (fileName: string) =>
+        ts.sys.useCaseSensitiveFileNames ? fileName : fileName.toLowerCase(),
+      useCaseSensitiveFileNames: () => ts.sys.useCaseSensitiveFileNames,
+      getNewLine: () => ts.sys.newLine,
+    };
+
     this.program = ts.createProgram(
       config.fileNames,
       config.options,
-      undefined
+      host
     );
   }
 
@@ -419,6 +457,7 @@ export class MessageUsageAnalyzer {
             const { line, character } = sourceFile.getLineAndCharacterOfPosition(
               node.getStart()
             );
+
             this.violations.push({
               fileName: sourceFile.fileName,
               line: line + 1,
