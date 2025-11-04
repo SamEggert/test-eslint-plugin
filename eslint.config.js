@@ -3,7 +3,7 @@ import tsParser from "@typescript-eslint/parser";
 
 export default [
   {
-    files: ["test-jsx.tsx"],
+    files: ["test-files/**/*.{ts,tsx}"],
     languageOptions: {
       parser: tsParser,
       parserOptions: {
@@ -25,6 +25,12 @@ export default [
     rules: {
       "example/require-t-wrapper": "warn",
       "example/no-nested-t": "error",
+      "example/check-message-usage": [
+        "warn",
+        {
+          tsConfigPath: "tsconfig.analysis.json",
+        },
+      ],
     },
   },
 ];

@@ -1,6 +1,7 @@
 import type { Rule } from "eslint";
 import requireTWrapper from "./rules/require-t-wrapper.js";
 import noNestedT from "./rules/no-nested-t.js";
+import checkMessageUsage from "./rules/check-message-usage.js";
 
 interface Plugin {
   meta: {
@@ -19,6 +20,7 @@ const plugin: Plugin = {
   rules: {
     "require-t-wrapper": requireTWrapper,
     "no-nested-t": noNestedT,
+    "check-message-usage": checkMessageUsage,
   },
   configs: {
     recommended: {
@@ -26,6 +28,7 @@ const plugin: Plugin = {
       rules: {
         "example/require-t-wrapper": "warn",
         "example/no-nested-t": "error",
+        "example/check-message-usage": "error",
       },
     },
   },

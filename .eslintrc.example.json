@@ -1,0 +1,21 @@
+{
+  "parser": "@typescript-eslint/parser",
+  "parserOptions": {
+    "ecmaVersion": 2024,
+    "sourceType": "module",
+    "ecmaFeatures": {
+      "jsx": true
+    },
+    "project": "./tsconfig.json"
+  },
+  "plugins": ["example"],
+  "extends": ["plugin:example/recommended"],
+  "rules": {
+    "example/check-message-usage": [
+      "error",
+      {
+        "tsConfigPath": "./tsconfig.json"
+      }
+    ]
+  }
+}
