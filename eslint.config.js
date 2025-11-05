@@ -31,6 +31,7 @@ export default [
           tsConfigPath: "tsconfig.analysis.json",
         },
       ],
+      "example/no-dynamic-in-t": "error",
     },
   },
 ];

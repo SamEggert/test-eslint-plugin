@@ -200,6 +200,117 @@ export class MessageUsageAnalyzer {
             }
           }
         }
+
+        // Look for: export const X = [msg(...), msg(...)]
+        if (ts.isVariableStatement(node)) {
+          const hasExportModifier = node.modifiers?.some(
+            (mod) => mod.kind === ts.SyntaxKind.ExportKeyword
+          );
+
+          if (!hasExportModifier) return;
+
+          for (const decl of node.declarationList.declarations) {
+            if (
+              ts.isIdentifier(decl.name) &&
+              decl.initializer &&
+              ts.isArrayLiteralExpression(decl.initializer)
+            ) {
+              const arrayExpr = decl.initializer;
+              // Check if array contains msg() calls
+              const containsMsg = arrayExpr.elements.some((elem) => {
+                if (!elem) return false;
+                if (ts.isCallExpression(elem)) {
+                  return this.getCallExpressionName(elem) === "msg";
+                }
+                return false;
+              });
+
+              if (containsMsg) {
+                const exportName = decl.name.text;
+                const key = `${sourceFile.fileName}:${exportName}`;
+                this.messageExports.set(key, {
+                  fileName: sourceFile.fileName,
+                  exportName,
+                  isWrappedInMsg: true,
+                });
+              }
+            }
+          }
+        }
+
+        // Look for: export const X = { key: msg(...), ... }
+        if (ts.isVariableStatement(node)) {
+          const hasExportModifier = node.modifiers?.some(
+            (mod) => mod.kind === ts.SyntaxKind.ExportKeyword
+          );
+
+          if (!hasExportModifier) return;
+
+          for (const decl of node.declarationList.declarations) {
+            if (
+              ts.isIdentifier(decl.name) &&
+              decl.initializer &&
+              ts.isObjectLiteralExpression(decl.initializer)
+            ) {
+              const objExpr = decl.initializer;
+              // Check if object has properties with msg() calls
+              const containsMsg = objExpr.properties.some((prop) => {
+                if (ts.isPropertyAssignment(prop) && prop.initializer) {
+                  if (ts.isCallExpression(prop.initializer)) {
+                    return this.getCallExpressionName(prop.initializer) === "msg";
+                  }
+                }
+                return false;
+              });
+
+              if (containsMsg) {
+                const exportName = decl.name.text;
+                const key = `${sourceFile.fileName}:${exportName}`;
+                this.messageExports.set(key, {
+                  fileName: sourceFile.fileName,
+                  exportName,
+                  isWrappedInMsg: true,
+                });
+              }
+            }
+          }
+        }
+
+        // Look for: export function X() { return msg(...); }
+        if (ts.isFunctionDeclaration(node)) {
+          const hasExportModifier = node.modifiers?.some(
+            (mod) => mod.kind === ts.SyntaxKind.ExportKeyword
+          );
+
+          if (!hasExportModifier || !node.name) return;
+
+          // Check if function returns msg()
+          const returnsMsg = this.functionReturnsMsg(node);
+          if (returnsMsg) {
+            const exportName = node.name.text;
+            const key = `${sourceFile.fileName}:${exportName}`;
+            this.messageExports.set(key, {
+              fileName: sourceFile.fileName,
+              exportName,
+              isWrappedInMsg: true,
+            });
+          }
+        }
+
+        // Look for: export default msg(...)
+        if (ts.isExportAssignment(node)) {
+          if (
+            ts.isCallExpression(node.expression) &&
+            this.getCallExpressionName(node.expression) === "msg"
+          ) {
+            const key = `${sourceFile.fileName}:default`;
+            this.messageExports.set(key, {
+              fileName: sourceFile.fileName,
+              exportName: "default",
+              isWrappedInMsg: true,
+            });
+          }
+        }
       });
     }
   }
@@ -451,6 +562,7 @@ export class MessageUsageAnalyzer {
             ts.SyntaxKind.ShorthandPropertyAssignment,
             ts.SyntaxKind.ImportSpecifier,
             ts.SyntaxKind.ExportSpecifier,
+            ts.SyntaxKind.ImportClause,
           ];
 
           if (!skipContexts.includes(nodeParent.kind)) {
@@ -525,6 +637,34 @@ export class MessageUsageAnalyzer {
     });
 
     return hasHook;
+  }
+
+  /**
+   * Check if a function declaration returns a msg() call
+   */
+  private functionReturnsMsg(node: ts.FunctionDeclaration): boolean {
+    if (!node.body) return false;
+
+    let returnsMsg = false;
+
+    // Walk the function body looking for return statements
+    const visit = (n: ts.Node) => {
+      if (ts.isReturnStatement(n)) {
+        if (n.expression) {
+          if (
+            ts.isCallExpression(n.expression) &&
+            this.getCallExpressionName(n.expression) === "msg"
+          ) {
+            returnsMsg = true;
+            return;
+          }
+        }
+      }
+      ts.forEachChild(n, visit);
+    };
+
+    visit(node.body);
+    return returnsMsg;
   }
 
   /**
