@@ -111,6 +111,25 @@ const rule: Rule.RuleModule = {
           children.forEach((child: any) => {
             // Check for JSX expressions (dynamic content)
             if (child.type === "JSXExpressionContainer") {
+              // Skip empty expressions or comment-only expressions
+              if (!child.expression) {
+                return;
+              }
+
+              // Skip string literals like {'\n'} or {'text'}
+              if (
+                child.expression.type === "Literal" &&
+                typeof child.expression.value === "string"
+              ) {
+                return;
+              }
+
+              // Skip if expression doesn't have a type or is just whitespace/comments
+              // (comment-only expressions might not have meaningful type)
+              if (!child.expression.type) {
+                return;
+              }
+
               // This is unwrapped dynamic content like {variable}
               context.report({
                 node: child,
@@ -126,16 +145,18 @@ const rule: Rule.RuleModule = {
             if (child.type === "JSXElement") {
               const childElementName = child.openingElement?.name?.name;
 
-              // If it's a Var component, don't check inside it
+              // If it's a Var component, recurse into it (but don't flag its contents)
               if (isVarComponent(childElementName)) {
+                // Don't check inside Var - content there is already wrapped
                 return;
               }
 
-              // Otherwise recurse
-              checkChildren(child.children || [], depth + 1);
+              // For other JSX elements, don't recurse - they're separate component contexts
+              // Only check direct children and Var/Fragment contents
+              return;
             }
 
-            // Also check JSX fragments
+            // Also check JSX fragments (recurse into them)
             if (child.type === "JSXFragment") {
               checkChildren(child.children || [], depth + 1);
             }

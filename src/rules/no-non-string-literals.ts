@@ -87,8 +87,8 @@ const rule: Rule.RuleModule = {
           // Check first argument
           const firstArg = node.arguments?.[0];
           if (firstArg) {
-            // Valid types are StringLiteral or TemplateLiteral (with or without expressions)
-            if (firstArg.type === "StringLiteral") {
+            // Valid types are Literal (string) or TemplateLiteral (with or without expressions)
+            if (firstArg.type === "Literal" && typeof firstArg.value === "string") {
               return; // Valid
             }
             if (firstArg.type === "TemplateLiteral") {

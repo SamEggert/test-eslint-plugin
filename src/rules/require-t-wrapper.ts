@@ -120,6 +120,11 @@ const rule: Rule.RuleModule = {
           const text = value.value;
           const attrName = node.name?.name;
 
+          // Skip attributes inside <T> components - they're already in translation context
+          if (isInsideTComponent(node)) {
+            return;
+          }
+
           // Skip known non-translatable attributes
           const nonTranslatableAttrs = [
             "className",
@@ -135,6 +140,8 @@ const rule: Rule.RuleModule = {
             "aria-label",
             "alt",
             "title",
+            "context",
+            "slot",
           ];
 
           if (nonTranslatableAttrs.includes(attrName)) {
