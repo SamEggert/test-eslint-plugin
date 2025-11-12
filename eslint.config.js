@@ -25,12 +25,6 @@ export default [
     rules: {
       "example/require-t-wrapper": "warn",
       "example/no-nested-t": "error",
-      "example/check-message-usage": [
-        "warn",
-        {
-          tsConfigPath: "tsconfig.analysis.json",
-        },
-      ],
       "example/no-dynamic-in-t": "error",
       "example/no-dynamic-attributes": "error",
       "example/no-non-static-metadata": "error",

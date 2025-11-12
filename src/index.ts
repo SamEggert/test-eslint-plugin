@@ -1,7 +1,6 @@
 import type { Rule } from "eslint";
 import requireTWrapper from "./rules/require-t-wrapper.js";
 import noNestedT from "./rules/no-nested-t.js";
-import checkMessageUsage from "./rules/check-message-usage.js";
 import noDynamicInT from "./rules/no-dynamic-in-t.js";
 import noDynamicAttributes from "./rules/no-dynamic-attributes.js";
 import noNonStaticMetadata from "./rules/no-non-static-metadata.js";
@@ -30,7 +29,6 @@ const plugin: Plugin = {
   rules: {
     "require-t-wrapper": requireTWrapper,
     "no-nested-t": noNestedT,
-    "check-message-usage": checkMessageUsage,
     "no-dynamic-in-t": noDynamicInT,
     "no-dynamic-attributes": noDynamicAttributes,
     "no-non-static-metadata": noNonStaticMetadata,
@@ -48,7 +46,6 @@ const plugin: Plugin = {
       rules: {
         "example/require-t-wrapper": "warn",
         "example/no-nested-t": "error",
-        "example/check-message-usage": "error",
         "example/no-dynamic-in-t": "error",
         "example/no-dynamic-attributes": "error",
         "example/no-non-static-metadata": "error",
